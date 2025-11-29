@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <link rel="canonical" href={(process.env.NEXT_PUBLIC_BASE_URL || 'https://example.com').replace(/\/$/, '') + '/'} />
         <LanguageProvider>
-          <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+          <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
             <AuthProvider>
               <ReviewsProvider>
                 <WishlistProvider>

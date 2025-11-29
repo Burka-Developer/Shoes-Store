@@ -43,7 +43,7 @@ export function Header() {
     { href: "/track", label: t("trackOrder"), icon: Truck },
   ]
 
-        <div className="container flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 px-2 sm:px-4 text-foreground">
+  useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 10)
     }

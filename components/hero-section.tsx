@@ -147,6 +147,22 @@ export function HeroSection() {
           </div>
         </div>
       </div>
+      {/* secondary image for mobile */}
+      <div className="lg:hidden mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+        <div className="flex justify-center mt-6">
+          <div className="relative w-full max-w-[280px] sm:max-w-[320px] md:max-w-[360px] aspect-[3/4] overflow-hidden rounded-3xl shadow-md">
+            <div className="absolute -inset-4 rounded-[inherit] bg-gradient-to-b from-accent/15 to-transparent blur-2xl" />
+            <Image
+              src="/products/shoe1.jpg"
+              alt="Premium footwear"
+              width={640}
+              height={800}
+              className="w-full h-full object-cover"
+              priority
+            />
+          </div>
+        </div>
+      </div>
     </section>
   )
 }
