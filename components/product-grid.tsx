@@ -276,7 +276,7 @@ export function ProductGrid({ filters, searchQuery, sortBy: sortByProp, onSortCh
           <motion.div
             className={
               viewMode === "grid"
-                ? "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3"
+                ? "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-4 lg:gap-6"
                 : "grid grid-cols-1 gap-4"
             }
             initial={{ opacity: 0 }}

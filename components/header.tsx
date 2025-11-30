@@ -1,588 +1,212 @@
 "use client"
 
-import type React from "react"
-import { useState, useEffect } from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { User, Menu, Heart, Sun, Moon, Globe, X, HelpCircle, MessageCircle, LifeBuoy, Mail, Truck, Search, ShoppingBag, Package, LogOut, Settings } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { useRouter } from "next/navigation"
-import { FaYoutube, FaFacebook, FaInstagram, FaSnapchat, FaTiktok } from "react-icons/fa"
-import { FaXTwitter } from "react-icons/fa6"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Menu, ShoppingCart, User, Heart, Search, X, Sun, Moon } from "lucide-react"
+import { useCart } from "./cart-provider"
+import { useWishlist } from "./wishlist-provider"
+import { useLanguage } from "./language-provider"
 import { useTheme } from "next-themes"
-import { useAuth } from "@/components/auth-provider"
-import { CartSidebar } from "@/components/cart-sidebar"
-import { useWishlist } from "@/components/wishlist-provider"
-import { Badge } from "@/components/ui/badge"
-import { useLanguage } from "@/components/language-provider"
+import { useIsMobile } from "../hooks/use-mobile"
 
-export function Header() {
-  const [isScrolled, setIsScrolled] = useState(false)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+function Header() {
+  const pathname = usePathname()
+  const router = useRouter()
+  const { cart } = useCart()
+  const { wishlist } = useWishlist()
+  const { lang } = useLanguage()
+  const { theme, setTheme } = useTheme()
+  const isMobile = useIsMobile()
+
+  const [scrolled] = useState(false) // Option A wants always transparent, no scroll change
+  const [menuOpen, setMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const { theme, setTheme } = useTheme()
-  const { user, logout } = useAuth()
-  const { count: wishlistCount } = useWishlist()
-  const { t, lang, setLang } = useLanguage()
-  const router = useRouter()
-
-  const mobileMenuLinks = [
-    { href: "/products", label: t("allProducts"), icon: ShoppingBag },
-    { href: "/faq", label: t("faq"), icon: HelpCircle },
-    { href: "/faq#qna", label: t("qnas"), icon: MessageCircle },
-    { href: "/support", label: t("support"), icon: LifeBuoy },
-    { href: "/contact", label: t("contact"), icon: Mail },
-    { href: "/track", label: t("trackOrder"), icon: Truck },
-  ]
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10)
-    }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
+    // we keep the header transparent always (Option A). Still keep this effect for future needs.
+    return () => {}
   }, [])
 
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setIsSearchOpen(false)
-      }
-    }
-    if (isSearchOpen) {
-      window.addEventListener("keydown", handleEscape)
-    }
-    return () => window.removeEventListener("keydown", handleEscape)
-  }, [isSearchOpen])
+  const links = [
+    { href: "/", label: lang === "en" ? "Home" : "الرئيسية" },
+    { href: "/products", label: lang === "en" ? "Shop" : "تسوق" },
+    { href: "/about", label: lang === "en" ? "Our Story" : "قصتنا" },
+    { href: "/faq", label: lang === "en" ? "Blog" : "مدونة" },
+  ]
 
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden"
-    } else {
-      document.body.style.overflow = ""
-    }
-    return () => {
-      document.body.style.overflow = ""
-    }
-  }, [isMobileMenuOpen])
-
-  const closeMobileMenu = () => setIsMobileMenuOpen(false)
-  const toggleMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen)
-
-  const handleSearch = (e: React.FormEvent) => {
+  function handleSearch(e: React.FormEvent) {
     e.preventDefault()
-    if (searchQuery.trim()) {
-      router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`)
-      setIsSearchOpen(false)
-      setSearchQuery("")
-    }
-  }
-
-  const handleLogout = () => {
-    logout()
-    closeMobileMenu()
+    const q = searchQuery.trim()
+    if (!q) return setIsSearchOpen(false)
+    // navigate to your site's search page with a query param
+    router.push(`/search?q=${encodeURIComponent(q)}`)
+    setIsSearchOpen(false)
   }
 
   return (
     <>
-      {/* Backdrop - Blur effect for mobile menu */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-md"
-            onClick={closeMobileMenu}
-            aria-hidden="true"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Menu - Slides from right */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 300, duration: 0.4 }}
-            className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-white dark:bg-slate-950 shadow-2xl px-4 sm:px-6 py-6 sm:py-8 flex flex-col overflow-y-auto"
-          >
-            {/* Close button */}
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-2">
-                <span className="font-accent text-xl font-bold text-foreground">Shoe Club</span>
-              </div>
-              <button
-                type="button"
-                onClick={closeMobileMenu}
-                className="p-2.5 sm:p-3 text-gray-500 hover:text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-all min-h-[44px] min-w-[44px] flex items-center justify-center touch-manipulation"
-                aria-label="Close menu"
-              >
-                <X className="h-5 w-5 sm:h-6 sm:w-6" />
-              </button>
-            </div>
-
-            {/* User Profile Section - Mobile */}
-            {user && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-6 p-4 bg-primary/5 rounded-xl border-2 border-primary/20"
-              >
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-6 w-6 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-foreground">{user.name}</p>
-                    <p className="text-xs text-muted-foreground">{user.email}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href="/profile"
-                    onClick={closeMobileMenu}
-                    className="flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/10 hover:bg-primary/20 text-sm sm:text-base font-medium transition-colors min-h-[48px] touch-manipulation"
-                  >
-                    <Settings className="h-5 w-5" />
-                    <span>{t("profile")}</span>
-                  </Link>
-                  <Link
-                    href="/orders"
-                    onClick={closeMobileMenu}
-                    className="flex items-center gap-2 px-4 py-3 rounded-lg bg-primary/10 hover:bg-primary/20 text-sm sm:text-base font-medium transition-colors min-h-[48px] touch-manipulation"
-                  >
-                    <Package className="h-5 w-5" />
-                    <span>{t("orders")}</span>
-                  </Link>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Login Button - Mobile (if not logged in) */}
-            {!user && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-6"
-              >
-                <Link href="/auth" onClick={closeMobileMenu} className="block">
-                  <Button className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg h-12 sm:h-14 text-base sm:text-lg font-semibold min-h-[48px]" size="lg">
-                    <User className="h-5 w-5 sm:h-6 sm:w-6 mr-2" />
-                    {t("loginSignup")}
-                  </Button>
+      <motion.header
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className={`absolute top-0 left-0 w-full z-50 transition-colors bg-transparent`}
+        aria-label="Main header"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="h-20 flex items-center justify-between">
+            {/* left: desktop nav */}
+            <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
+              {links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={`transition-colors ${pathname === l.href ? "text-black" : "text-black/80 hover:text-black"}`}>
+                  {l.label}
                 </Link>
-              </motion.div>
-            )}
-
-            {/* Menu Items */}
-            <nav className="space-y-1 flex-1">
-              {mobileMenuLinks.map((item, index) => {
-                const Icon = item.icon
-                return (
-                  <motion.div
-                    key={item.href}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.1 + index * 0.08 }}
-                  >
-                    <Link
-                      href={item.href}
-                      className="flex items-center gap-3 px-4 py-3.5 sm:py-4 rounded-lg text-foreground font-medium hover:bg-primary/10 hover:text-primary transition-all duration-200 min-h-[48px] touch-manipulation"
-                      onClick={closeMobileMenu}
-                    >
-                      <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
-                      <span className="text-base sm:text-lg font-medium">{item.label}</span>
-                    </Link>
-                  </motion.div>
-                )
-              })}
-              {/* Shop by Category (mobile) */}
-              <div className="mt-6">
-                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-medium uppercase tracking-wide mb-3">
-                  Shop Footwear
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { href: "/collections/slides-slippers", label: "Slides & Slippers" },
-                    { href: "/collections/loafers", label: "Loafers" },
-                    { href: "/collections/sneakers-joggers", label: "Sneakers & Joggers" },
-                    { href: "/collections/ankle-boots", label: "Ankle Boots" },
-                    { href: "/collections/pumps", label: "Pumps" },
-                    { href: "/collections/clearance", label: "Clearance" },
-                  ].map((cat) => (
-                    <Link
-                      key={cat.href}
-                      href={cat.href}
-                      className="px-3 py-2.5 sm:py-3 rounded-lg border border-gray-200 dark:border-gray-800 text-sm sm:text-base hover:bg-primary/10 hover:text-primary transition-colors min-h-[44px] flex items-center justify-center touch-manipulation"
-                      onClick={closeMobileMenu}
-                    >
-                      {cat.label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
+              ))}
             </nav>
 
-            {/* Logout Button - Mobile */}
-            {user && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="mt-4"
+            {/* center: brand */}
+            <div className="flex-1 flex justify-center">
+              <Link href="/" className="font-display text-lg tracking-wide uppercase text-black">
+                {"shoe club"}
+              </Link>
+            </div>
+
+            {/* right: actions */}
+            <div className="flex items-center gap-5">
+              <button
+                onClick={() => setIsSearchOpen(true)}
+                className="text-black/80 hover:text-black"
+                aria-label="Open search"
               >
-                <Button
-                  variant="outline"
-                  className="w-full rounded-xl border-2 border-destructive/30 text-destructive hover:bg-destructive/10 h-12 sm:h-14 text-base sm:text-lg font-semibold min-h-[48px]"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="h-5 w-5 sm:h-6 sm:w-6 mr-2" />
-                  {t("logout")}
-                </Button>
-              </motion.div>
-            )}
+                <Search className="h-5 w-5" />
+              </button>
 
-            {/* Footer */}
-            <motion.div
-              className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 space-y-4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-            >
-              {/* Language Switcher removed (English-only site) */}
-              {/* Social Media */}
-              <div>
-                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-medium uppercase tracking-wide mb-3">
-                  🌐 {t("followUs")}
-                </p>
-                <div className="flex flex-row gap-3 flex-nowrap">
-                  <Link
-                    href="https://youtube.com/@store-108?si=x5MeLW42hAuenI4C"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-[#FF0000] hover:bg-[#CC0000] transition-all duration-300 focus-ring"
-                    aria-label="YouTube"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaYoutube className="h-5 w-5 text-white" />
-                  </Link>
-                  
-                  <Link
-                    href="https://www.facebook.com/share/19bQjx4n5F/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-[#1877F2] hover:bg-[#1465D8] transition-all duration-300 focus-ring"
-                    aria-label="Facebook"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaFacebook className="h-5 w-5 text-white" />
-                  </Link>
-                  
-                  <Link
-                    href="https://www.instagram.com/108.cl?igsh=aXM1b2NiNGE0bmhi"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] hover:opacity-90 transition-all duration-300 focus-ring"
-                    aria-label="Instagram"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaInstagram className="h-5 w-5 text-white" />
-                  </Link>
-                  
-                  <Link
-                    href="https://www.snapchat.com/add/est.108?share_id=MfPCf_2KRcQ&locale=ar-SA"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-[#FFFC00] hover:bg-[#E6E300] transition-all duration-300 focus-ring"
-                    aria-label="Snapchat"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaSnapchat className="h-5 w-5 text-black" />
-                  </Link>
-                  
-                  <Link
-                    href="https://x.com/S7Yol?s=09"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-black hover:bg-gray-800 transition-all duration-300 focus-ring"
-                    aria-label="X (Twitter)"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaXTwitter className="h-5 w-5 text-white" />
-                  </Link>
-                  
-                  <Link
-                    href="https://www.tiktok.com/@108.cl?_r=1&_t=ZS-91HXiRRdM8r"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-black hover:bg-gray-800 transition-all duration-300 focus-ring"
-                    aria-label="TikTok"
-                    onClick={closeMobileMenu}
-                  >
-                    <FaTiktok className="h-5 w-5 text-white" />
-                  </Link>
-                </div>
-              </div>
+              <Link href="/profile" className="text-black/80 hover:text-black">
+                <User className="h-5 w-5" />
+              </Link>
 
-              {/* Secure Payment */}
-              <div>
-                <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-medium uppercase tracking-wide mb-3">
-                  🔒 Secure Payment
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">Tabby</span>
-                  <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">Tamara</span>
-                  <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">Apple Pay</span>
-                  <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-semibold">Bank</span>
-                </div>
+              <Link href="/wishlist" className="relative text-black/80 hover:text-black">
+                <Heart className="h-5 w-5" />
+                {wishlist?.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-[10px] text-white rounded-full px-1 leading-none">
+                    {wishlist.length}
+                  </span>
+                )}
+              </Link>
+
+              <Link href="/cart" className="relative text-black/80 hover:text-black">
+                <ShoppingCart className="h-5 w-5" />
+                {cart?.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-primary text-[10px] text-white rounded-full px-1 leading-none">
+                    {cart.length}
+                  </span>
+                )}
+              </Link>
+
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                className="md:hidden text-black/80 hover:text-black"
+                aria-label="Toggle menu"
+              >
+                {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* mobile menu */}
+        {menuOpen && isMobile && (
+          <nav className="md:hidden px-6 pb-6">
+            <div className="flex flex-col gap-4 text-base font-medium">
+              {links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  className={`transition-colors ${pathname === l.href ? "text-black" : "text-black/80 hover:text-black"}`}>
+                  {l.label}
+                </Link>
+              ))}
+
+              {/* Social icons */}
+              <div className="pt-3 border-t border-black/10 flex flex-row gap-3">
+                <SocialLink href="https://youtube.com" ariaLabel="YouTube">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <path d="M23.5 6.2a3 3 0 0 0-2.11-2.12C19.8 3.5 12 3.5 12 3.5s-7.8 0-9.39.58A3 3 0 0 0 .5 6.2 31.78 31.78 0 0 0 0 12a31.78 31.78 0 0 0 .5 5.8 3 3 0 0 0 2.11 2.12C4.2 20.5 12 20.5 12 20.5s7.8 0 9.39-.58A3 3 0 0 0 23.5 17.8 31.78 31.78 0 0 0 24 12a31.78 31.78 0 0 0-.5-5.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" />
+                  </svg>
+                </SocialLink>
+                <SocialLink href="https://facebook.com" ariaLabel="Facebook">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <path d="M22 12a10 10 0 1 0-11.5 9.9v-7H8.9v-3h1.6V9.1c0-1.6 1-2.5 2.5-2.5.7 0 1.4.1 1.4.1v1.6h-.8c-.8 0-1 .5-1 1v1.2h1.7l-.3 3h-1.4v7A10 10 0 0 0 22 12z" />
+                  </svg>
+                </SocialLink>
+                <SocialLink href="https://instagram.com" ariaLabel="Instagram">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                    <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 6.5A4.5 4.5 0 1 0 16.5 13 4.5 4.5 0 0 0 12 8.5zm5.2-3.7a1.2 1.2 0 1 0 1.2 1.2 1.2 1.2 0 0 0-1.2-1.2z" />
+                  </svg>
+                </SocialLink>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </nav>
         )}
-      </AnimatePresence>
+      </motion.header>
 
-      {/* Search Overlay */}
+      {/* Search overlay */}
       <AnimatePresence>
         {isSearchOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-start pt-24 px-4"
             onClick={() => setIsSearchOpen(false)}
           >
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="container mx-auto px-4 pt-20"
+              initial={{ y: -10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -10, opacity: 0 }}
+              className="w-full max-w-2xl mx-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="max-w-2xl mx-auto">
-                <form onSubmit={handleSearch} className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder={t("searchPlaceholder")}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    autoFocus
-                    className="w-full h-12 sm:h-14 pl-12 pr-24 sm:pr-28 rounded-2xl bg-background border-2 border-primary/30 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-base sm:text-lg min-h-[44px]"
-                  />
-                  <Button
-                    type="submit"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 sm:h-12 px-4 sm:px-6 min-h-[44px] text-sm sm:text-base"
-                    size="sm"
-                  >
-                    {t("search")}
-                  </Button>
-                </form>
-                <p className="text-center text-sm text-muted-foreground mt-4">
-                  {t("pressEscToClose")}
-                </p>
-              </div>
+              <form onSubmit={handleSearch} className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder={lang === "en" ? "Search products, collections..." : "ابحث"}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  autoFocus
+                  className="w-full h-14 pl-12 pr-28 rounded-2xl bg-white/95 text-black placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary text-base min-h-[44px]"
+                />
+                <button
+                  type="submit"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 px-4 bg-primary text-white font-semibold"
+                >
+                  {lang === "en" ? "Search" : "بحث"}
+                </button>
+              </form>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Header */}
-    <motion.header 
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className={`sticky top-0 z-50 w-full border-b border-border transition-all duration-300 ${
-        isScrolled 
-          ? "bg-background/95 backdrop-blur-md shadow-lg" 
-          : "bg-background/80 backdrop-blur-sm"
-      }`}
-    >
-      <div className="container flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 px-2 sm:px-4">
-        {/* Left cluster: Brand + Primary navigation */}
-        <div className="flex items-center gap-3 sm:gap-5 md:gap-8 min-w-0">
-          <Link href="/" className="flex items-center justify-center gap-2 focus-ring rounded-lg shrink-0 min-h-[44px] min-w-[44px]">
-            <span className="font-accent text-lg sm:text-xl md:text-2xl font-bold tracking-wide hover-underline">Shoe Club</span>
-          </Link>
-          {/* Desktop Navigation tightly coupled to logo */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-6">
-            <div className="flex items-center gap-5 lg:gap-6 whitespace-nowrap">
-            {/* Core links */}
-            {[{ href: "/", label: t("home") }, { href: "/collections/all", label: t("allProducts") }].map((item, index) => (
-              <motion.div
-                key={item.href}
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1, duration: 0.5 }}
-              >
-                <Link
-                  href={item.href}
-                  className="relative group hover:text-primary transition-colors duration-200 font-medium tracking-wide text-sm hover-underline focus-ring rounded"
-                >
-                  {item.label}
-                </Link>
-              </motion.div>
-            ))}
-            {/* Categories dropdown (replaces individual category links) */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2, duration: 0.5 }}
-                  className="text-sm font-medium tracking-wide relative group focus-ring rounded px-1 py-0.5 hover:text-primary"
-                >
-                  {t("categories") || "Categories"}
-                </motion.button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="rounded-xl min-w-[12rem]" sideOffset={8}>
-                {[
-                  { slug: "slides-slippers", label: "Slides & Slippers" },
-                  { slug: "loafers", label: "Loafers" },
-                  { slug: "sneakers-joggers", label: "Sneakers & Joggers" },
-                  { slug: "ankle-boots", label: "Ankle Boots" },
-                  { slug: "pumps", label: "Pumps" },
-                ].map((c) => (
-                  <DropdownMenuItem key={c.slug} asChild className="rounded-lg">
-                    <Link href={`/collections/${c.slug}`}>{c.label}</Link>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild className="rounded-lg">
-                  <Link href="/categories" className="font-semibold">
-                    {t("exploreMore") || "Explore more"} →
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            </div>
-          </nav>
-        </div>
-        {/* Actions */}
-        <motion.div 
-          className="flex items-center gap-2 md:gap-3"
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-        >
-          {/* Search Button */}
-          <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsSearchOpen(true)}
-              className="rounded-full h-10 w-10 sm:h-11 sm:w-11 min-h-[44px] min-w-[44px]"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
-          </motion.div>
-
-          {/* Language selector removed (English-only) */}
-
-          {/* Theme Toggle - Hidden on mobile */}
-          <div className="hidden sm:block">
-            <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-                className="rounded-full h-10 w-10 sm:h-11 sm:w-11 min-h-[44px] min-w-[44px]"
-              >
-                <Sun className="h-4 w-4 sm:h-5 sm:w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                <Moon className="absolute h-4 w-4 sm:h-5 sm:w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                <span className="sr-only">Toggle theme</span>
-              </Button>
-            </motion.div>
-          </div>
-
-          {/* Wishlist */}
-          <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-            <Button variant="ghost" size="icon" className="relative rounded-full h-10 w-10 sm:h-11 sm:w-11 min-h-[44px] min-w-[44px]" asChild>
-              <Link href="/wishlist" aria-label="Wishlist">
-                <Heart className="h-4 w-4 sm:h-5 sm:w-5" />
-                {wishlistCount > 0 && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2"
-                  >
-                    <Badge className="h-5 w-5 sm:h-6 sm:w-6 rounded-full p-0 flex items-center justify-center text-[10px] sm:text-xs bg-primary">
-                      {wishlistCount}
-                    </Badge>
-                  </motion.div>
-                )}
-              </Link>
-            </Button>
-          </motion.div>
-
-          {/* Cart */}
-          <CartSidebar />
-
-          {/* User Menu - Desktop Only */}
-          <div className="hidden md:block">
-            {user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                    <Button variant="ghost" size="icon" aria-label="User menu" className="rounded-full h-10 w-10 sm:h-11 sm:w-11 min-h-[44px] min-w-[44px]">
-                      <User className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </Button>
-                  </motion.div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="rounded-xl">
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="rounded-lg min-h-[44px]">{t("profile")}</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/orders" className="rounded-lg min-h-[44px]">{t("orders")}</Link>
-                  </DropdownMenuItem>
-                  {user.role === "admin" && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin" className="rounded-lg min-h-[44px]">{t("adminDashboard")}</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="rounded-lg min-h-[44px]">{t("logout")}</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                <Button asChild className="rounded-full bg-primary hover:bg-primary/90 focus-ring h-9 sm:h-10 px-4 sm:px-6 min-h-[44px]">
-                  <Link href="/auth">{t("login")}</Link>
-                </Button>
-              </motion.div>
-            )}
-          </div>
-
-          {/* Hamburger Menu Button */}
-          <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full h-10 w-10 sm:h-11 sm:w-11 min-h-[44px] min-w-[44px]"
-              onClick={toggleMenu}
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-              aria-expanded={isMobileMenuOpen}
-            >
-              {isMobileMenuOpen ? <X className="h-5 w-5 sm:h-6 sm:w-6" /> : <Menu className="h-5 w-5 sm:h-6 sm:w-6" />}
-            </Button>
-          </motion.div>
-        </motion.div>
-      </div>
-    </motion.header>
     </>
+  )
+}
+
+export { Header }
+export default Header
+
+
+/* --- Small helper components (kept inside file for portability) --- */
+
+function SocialLink({ href, children, ariaLabel }: { href: string; children: React.ReactNode; ariaLabel?: string }) {
+  return (
+    <Link href={href} target="_blank" rel="noopener noreferrer" aria-label={ariaLabel} className="shrink-0 flex items-center justify-center w-10 h-10 aspect-square rounded-full bg-black/5 hover:bg-black/10 transition-all">
+      <span className="w-4 h-4 text-black">{children}</span>
+    </Link>
   )
 }

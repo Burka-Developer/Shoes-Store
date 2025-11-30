@@ -21,8 +21,9 @@ export default function HomePage() {
             <CouponBanner />
           </div>
           <Categories />
-          <AboutSection />
+          {/* Show products immediately after categories */}
           <FeaturedProducts />
+          <AboutSection />
         </div>
       </main>
       <Footer />

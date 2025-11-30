@@ -71,7 +71,7 @@ export function FeaturedProducts() {
             {t("featuredDesc")}
           </p>
         </div>
-  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 md:gap-3">
+  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-4 gap-4 lg:gap-6">
           {featuredProducts.map((product) => {
             const { average: rating, count: reviewCount } = getProductRating(product.id)
 
@@ -155,7 +155,7 @@ export function FeaturedProducts() {
         </div>
         <div className="text-center mt-8 md:mt-12">
           <Button variant="outline" size="lg" asChild className="rounded-full px-6 py-4 md:px-8 md:py-6 h-auto font-medium tracking-wide">
-            <Link href="/products">{t("viewAllProducts")}</Link>
+            <Link href="/products">Explore More</Link>
           </Button>
         </div>
       </div>
